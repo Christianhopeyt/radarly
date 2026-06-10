@@ -1,0 +1,1 @@
+export default function Loading() { return <div className="shell py-20"><div className="card animate-pulse p-10"><div className="h-4 w-32 rounded bg-[#dce6e2]"/><div className="mt-5 h-12 max-w-xl rounded bg-[#dce6e2]"/><div className="mt-8 grid-auto">{[1,2,3].map(x=><div className="h-52 rounded-xl bg-[#edf3f0]" key={x}/>)}</div></div></div>; }

@@ -1,0 +1,67 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model UserProfile {
+  id                  String             @id @default(cuid())
+  fullName            String
+  email               String             @unique
+  country             String
+  city                String
+  educationLevel      String
+  fieldOfStudy        String
+  skills              String[]
+  interests           String[]
+  preferredCategories String[]
+  preferredRegions    String[]
+  careerGoals         String
+  availabilityType    String
+  preferredLanguage   String
+  savedOpportunities  SavedOpportunity[]
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+}
+
+model Opportunity {
+  id                 String             @id @default(cuid())
+  title              String
+  organization       String
+  category           String
+  country            String
+  region             String
+  opportunityType    String
+  deadline           DateTime
+  description        String             @db.Text
+  eligibility        String             @db.Text
+  benefits           String             @db.Text
+  applicationUrl     String
+  sourceName         String
+  sourceUrl          String
+  language           String
+  tags               String[]
+  savedOpportunities SavedOpportunity[]
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@unique([title, organization])
+}
+
+model SavedOpportunity {
+  id            String      @id @default(cuid())
+  userProfileId String
+  opportunityId String
+  matchScore    Int
+  notes         String      @default("") @db.Text
+  status        String      @default("Saved")
+  userProfile   UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  opportunity   Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([userProfileId, opportunityId])
+}

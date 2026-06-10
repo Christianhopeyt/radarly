@@ -1,0 +1,2 @@
+import { ProfileForm } from "@/components/profile/profile-form";
+export default function Onboarding() { return <section className="shell py-12"><p className="eyebrow">Start free</p><h1 className="section-title mt-3">Tell your radar what to look for.</h1><p className="muted mb-8 mt-3 max-w-2xl leading-7">Your profile powers transparent match scores. Avoid entering highly sensitive personal information.</p><ProfileForm /></section>; }
