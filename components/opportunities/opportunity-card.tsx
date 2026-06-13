@@ -13,6 +13,7 @@ export function OpportunityCard({ opportunity, score }: { opportunity: Opportuni
       <p className="muted line-clamp-3 text-sm leading-6">{opportunity.description}</p>
       {score && <p className="text-xs font-bold text-[#087d64]"><Radar className="mr-1 inline" size={14} />{score.matchedFactors[0] ?? "Explore this opportunity"}</p>}
       <div className="mt-auto flex flex-wrap gap-3 text-xs font-bold text-[#526964]"><span><CalendarDays className="mr-1 inline" size={14} />{formatDate(opportunity.deadline)}</span><span><MapPin className="mr-1 inline" size={14} />{opportunity.region}</span></div>
+      <p className="text-[11px] font-bold text-[#526964]">Source: {opportunity.sourceName}</p>
       <div className="flex gap-2"><Link className="btn flex-1 text-sm" href={`/opportunities/${opportunity.id}`}>View details</Link><form action={saveOpportunity.bind(null, opportunity.id)}><button className="btn btn-soft text-sm">Save</button></form></div>
       {opportunity.sourceName === "Demo Data" && <p className="text-[11px] font-bold uppercase tracking-wider text-[#8a6a22]">Demo opportunity for testing</p>}
     </article>

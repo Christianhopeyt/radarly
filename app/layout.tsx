@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { SiteFooter, SiteHeader } from "@/components/layout/site-chrome";
 import { ServiceWorker } from "@/components/service-worker";
+import { QueryToast } from "@/components/ui/query-toast";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: { default: "Radarly", template: "%s | Radarly" },
@@ -23,6 +25,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <main>{children}</main>
         <SiteFooter />
         <ServiceWorker />
+        <Suspense><QueryToast /></Suspense>
       </body>
     </html>
   );

@@ -6,7 +6,7 @@ export type ProfileInput = {
 
 export type OpportunityInput = {
   id?: string; title: string; organization: string; category: string; country: string; region: string;
-  opportunityType: string; deadline: Date | string; description: string; eligibility: string; benefits: string;
+  opportunityType: string; deadline: Date | string | null; description: string; eligibility: string; benefits: string;
   applicationUrl: string; sourceName: string; sourceUrl: string; language: string; tags: string[];
 };
 

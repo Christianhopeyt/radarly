@@ -17,7 +17,7 @@ Primary color:
 To be decided
 
 Deployment:
-Netlify
+Vercel
 
 Database:
 Supabase PostgreSQL

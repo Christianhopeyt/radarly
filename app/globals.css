@@ -23,6 +23,9 @@ body {
 a { color: inherit; text-decoration: none; }
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .5; }
+:focus-visible { outline: 3px solid rgba(35,184,148,.45); outline-offset: 3px; }
+summary { list-style-position: inside; }
 
 .shell { width: min(1180px, calc(100% - 2rem)); margin-inline: auto; }
 .card { border: 1px solid var(--line); background: rgba(255,255,255,.88); border-radius: 1.25rem; box-shadow: 0 12px 36px rgba(8,44,43,.055); }

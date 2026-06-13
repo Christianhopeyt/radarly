@@ -5,8 +5,8 @@ export async function getCurrentProfile() {
   const id = await getProfileId();
   return id ? prisma.userProfile.findUnique({ where: { id } }) : null;
 }
-export const getOpportunities = () => prisma.opportunity.findMany({ orderBy: { deadline: "asc" } });
-export const getOpportunity = (id: string) => prisma.opportunity.findUnique({ where: { id } });
+export const getOpportunities = () => prisma.opportunity.findMany({ where: { isVisible: true }, orderBy: { deadline: "asc" } });
+export const getOpportunity = (id: string) => prisma.opportunity.findFirst({ where: { id, isVisible: true } });
 export async function getSaved() {
   const id = await getProfileId();
   return id ? prisma.savedOpportunity.findMany({ where: { userProfileId: id }, include: { opportunity: true }, orderBy: { updatedAt: "desc" } }) : [];

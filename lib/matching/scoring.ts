@@ -6,7 +6,8 @@ const overlaps = (left: string[], right: string[]) => {
   return left.map(normalize).filter((item) => rightSet.has(item));
 };
 
-export function getDeadlineStatus(deadline: Date | string, now = new Date()) {
+export function getDeadlineStatus(deadline: Date | string | null, now = new Date()) {
+  if (!deadline) return { label: "Deadline unknown", level: "unknown", days: null };
   const days = Math.ceil((new Date(deadline).getTime() - now.getTime()) / 86_400_000);
   if (days < 0) return { label: "Deadline passed", level: "closed", days };
   if (days <= 7) return { label: "Deadline soon", level: "urgent", days };
@@ -57,7 +58,7 @@ export function calculateMatchScore(profile: ProfileInput, opportunity: Opportun
   else weakFactors.push("Career-goal alignment is unclear");
 
   const deadline = getDeadlineStatus(opportunity.deadline, now);
-  if (deadline.level !== "closed") score += 5;
+  if (deadline.level !== "closed" && deadline.level !== "unknown") score += 5;
   if (deadline.level !== "open") warnings.push(deadline.label);
   return { score: Math.min(100, score), matchedFactors, weakFactors, warnings };
 }

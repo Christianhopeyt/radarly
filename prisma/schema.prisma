@@ -23,6 +23,8 @@ model UserProfile {
   availabilityType    String
   preferredLanguage   String
   savedOpportunities  SavedOpportunity[]
+  notifications       Notification[]
+  pushSubscriptions   PushSubscription[]
   createdAt           DateTime           @default(now())
   updatedAt           DateTime           @updatedAt
 }
@@ -35,7 +37,7 @@ model Opportunity {
   country            String
   region             String
   opportunityType    String
-  deadline           DateTime
+  deadline           DateTime?
   description        String             @db.Text
   eligibility        String             @db.Text
   benefits           String             @db.Text
@@ -45,10 +47,77 @@ model Opportunity {
   language           String
   tags               String[]
   savedOpportunities SavedOpportunity[]
+  notifications      Notification[]
+  ingestionSourceId  String?
+  ingestionSource    IngestionSource?   @relation(fields: [ingestionSourceId], references: [id], onDelete: SetNull)
+  publishedAt        DateTime?
+  isVisible          Boolean            @default(true)
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
 
   @@unique([title, organization])
+}
+
+model IngestionSource {
+  id             String         @id @default(cuid())
+  name           String
+  type           String
+  url            String         @unique
+  categoryFocus  String?
+  regionFocus    String?
+  enabled        Boolean        @default(true)
+  fetchInterval  Int            @default(1440)
+  lastFetchedAt  DateTime?
+  notes          String         @default("") @db.Text
+  opportunities  Opportunity[]
+  logs           IngestionLog[]
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+}
+
+model IngestionLog {
+  id             String          @id @default(cuid())
+  ingestionSourceId String?
+  source         IngestionSource? @relation(fields: [ingestionSourceId], references: [id], onDelete: SetNull)
+  sourceName     String
+  sourceUrl      String
+  startedAt      DateTime
+  finishedAt     DateTime
+  status         String
+  importedCount  Int             @default(0)
+  failedCount    Int             @default(0)
+  duplicateCount Int             @default(0)
+  skippedCount   Int             @default(0)
+  errorMessages  String[]
+  createdAt      DateTime        @default(now())
+}
+
+model Notification {
+  id            String      @id @default(cuid())
+  userProfileId String
+  opportunityId String?
+  type          String
+  title         String
+  message       String      @db.Text
+  matchScore    Int?
+  dedupeKey     String      @unique
+  readAt        DateTime?
+  userProfile   UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  opportunity   Opportunity? @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+
+  @@index([userProfileId, readAt])
+}
+
+model PushSubscription {
+  id            String      @id @default(cuid())
+  userProfileId String
+  endpoint       String      @unique @db.Text
+  p256dh         String
+  auth           String
+  userProfile   UserProfile @relation(fields: [userProfileId], references: [id], onDelete: Cascade)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
 }
 
 model SavedOpportunity {

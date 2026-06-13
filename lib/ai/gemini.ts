@@ -1,6 +1,6 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import type { MatchExplanation, OpportunityInput, ProfileInput, ScoreData } from "@/lib/types";
-import { opportunitySchema } from "@/lib/validation/schemas";
+import { ingestionOpportunitySchema } from "@/lib/validation/schemas";
 
 export function fallbackExplanation(score: ScoreData): MatchExplanation {
   return {
@@ -27,5 +27,5 @@ export async function generateMatchExplanation(profile: ProfileInput, opportunit
 
 export async function parseOpportunityText(raw: string) {
   const parsed = await jsonFromGemini(`Extract one opportunity from this text. Return valid JSON only with title, organization, category, country, region, opportunityType, deadline, description, eligibility, benefits, applicationUrl, sourceName, sourceUrl, tags, language. Never invent unknown facts.\nTEXT:${raw}`);
-  return opportunitySchema.parse(parsed);
+  return ingestionOpportunitySchema.parse(parsed);
 }

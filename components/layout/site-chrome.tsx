@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Radar, Menu } from "lucide-react";
+import { NotificationBell } from "@/components/notifications/notification-bell";
 
 const links = [
   ["Dashboard", "/dashboard"],
@@ -20,6 +21,7 @@ export function SiteHeader() {
           {links.map(([label, href]) => <Link key={href} href={href} className="hover:text-[#0b3b39]">{label}</Link>)}
         </nav>
         <div className="flex items-center gap-2">
+          <NotificationBell />
           <Link href="/onboarding" className="btn btn-primary text-sm">Start Free</Link>
           <details className="relative md:hidden">
             <summary className="btn list-none px-3"><Menu size={18} /></summary>

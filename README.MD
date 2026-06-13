@@ -1,21 +1,22 @@
 # Radarly
 
-Radarly is an AI-assisted opportunity discovery PWA. It deterministically ranks scholarships, internships, grants, hackathons, fellowships, certifications, and remote opportunities against a lightweight user profile, then optionally uses Gemini to explain the match.
+Radarly is an AI-assisted opportunity discovery PWA. It automatically imports opportunities from configured trusted sources, deterministically ranks them against lightweight user profiles, and optionally uses Gemini for concise match explanations and source structuring.
 
-## What Is Included
+## Included
 
-- Landing, onboarding, dashboard, browse, detail, saved, profile, about, and privacy pages
+- Landing, onboarding, automatic recommendation dashboard, browse, detail, saved, profile, notifications, about, and privacy pages
 - Deterministic 0-100 fit scoring with reasons, gaps, badges, and deadline warnings
-- Optional server-only Gemini explanations with a deterministic fallback
-- Cookie-based lightweight profile identity, without complex authentication
-- Saved opportunity notes and application statuses
-- Protected admin manual creation, validated JSON import, and AI-assisted text extraction
-- Prisma schema for Supabase PostgreSQL and 30 transparent demo opportunities
-- Installable PWA metadata, service worker, responsive UI, tests, and Netlify configuration
+- Trusted-source RSS, Atom, public API, and controlled single-page HTML ingestion
+- Source management, run controls, validation, deduplication, and ingestion logs
+- Strong-match and saved-deadline in-app notifications with read state
+- Browser push-subscription storage and provider-ready delivery boundary
+- Complete URL-persisted filters, 12-item pagination, confirmations, toasts, and inline profile validation
+- Protected fallback manual creation, JSON import error reporting, and AI text extraction
+- Prisma/Supabase PostgreSQL schema, 30 transparent demo opportunities, PWA fallback, and focused tests
 
 ## Local Development
 
-Prerequisites: Node.js 20+, a Supabase PostgreSQL database, and optionally a Gemini API key.
+Prerequisites: Node.js 20+, a Supabase PostgreSQL database, and optionally Gemini and VAPID keys.
 
 ```bash
 npm install
@@ -26,9 +27,7 @@ npm run seed:opportunities
 npm run dev
 ```
 
-On Windows PowerShell, use `Copy-Item .env.example .env` instead of `cp`.
-
-Open `http://localhost:3000`. The app still works without `GEMINI_API_KEY`; match explanations use the deterministic fallback and admin AI extraction displays a clear unavailable message.
+On Windows PowerShell, use `Copy-Item .env.example .env`. Open `http://localhost:3000`.
 
 ## Environment Variables
 
@@ -36,39 +35,74 @@ Open `http://localhost:3000`. The app still works without `GEMINI_API_KEY`; matc
 DATABASE_URL=""
 GEMINI_API_KEY=""
 ADMIN_SECRET="change-this-secret"
+CRON_SECRET=""
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
+NEXT_PUBLIC_VAPID_PUBLIC_KEY=""
+VAPID_PRIVATE_KEY=""
+VAPID_EMAIL=""
 ```
 
-- `DATABASE_URL`: Supabase PostgreSQL connection string used only on the server.
-- `GEMINI_API_KEY`: optional server-only key for match explanations and admin extraction.
-- `ADMIN_SECRET`: unlocks `/admin/opportunities` for four hours in an HTTP-only cookie.
-- `NEXT_PUBLIC_APP_URL`: local URL or deployed Netlify URL.
+`DATABASE_URL`, `GEMINI_API_KEY`, `ADMIN_SECRET`, `CRON_SECRET`, and `VAPID_PRIVATE_KEY` must remain server-side. Generate `CRON_SECRET` as a random value of at least 16 characters. Gemini is optional: match explanations fall back to deterministic guidance and feed ingestion falls back to deterministic normalization.
 
-Never commit real secrets.
-
-## Supabase Setup
+## Supabase
 
 1. Create a Supabase project.
-2. Copy its PostgreSQL connection string into `DATABASE_URL`. Use the pooler connection recommended by Supabase for serverless production.
-3. Run `npx prisma migrate dev --name init` locally against a development database.
-4. Run `npm run seed:opportunities`.
-5. Add the production connection string to Netlify.
+2. Add its PostgreSQL connection string to `DATABASE_URL`. Use the recommended pooler connection for serverless production.
+3. Run `npx prisma migrate dev --name init` locally.
+4. Run `npm run seed:opportunities` if demo opportunities are wanted.
+5. Apply committed production migrations from trusted CI or a local machine with `npx prisma migrate deploy`.
 
-For a production database, commit generated Prisma migrations and apply them from a trusted local machine or CI using:
+## Automatic Ingestion
+
+1. Unlock `/admin/opportunities` using `ADMIN_SECRET`.
+2. Open `/admin/ingestion`.
+3. Add an explicitly trusted source with its type, URL, category/region focus, interval, and notes.
+4. Run one source or all enabled sources and review counts/errors in ingestion history.
+
+Supported source types are RSS/Atom feeds, common JSON API collections, configured single HTML pages, sitemaps/feed-like XML, and manual imports. Controlled HTML ingestion fetches only the configured page. It never recursively or broadly crawls websites.
+
+For a trusted local or CI run:
 
 ```bash
-npx prisma migrate deploy
+npm run ingest:opportunities
 ```
 
-## Netlify Deployment
+Vercel Cron is configured in `vercel.json` to run ingestion daily at `06:00 UTC`. Add `CRON_SECRET` to the Vercel project; Vercel automatically sends it as the bearer authorization header.
+
+For an additional manual scheduled call:
+
+```bash
+curl -X POST https://YOUR_SITE/api/ingestion/run \
+  -H "Authorization: Bearer YOUR_ADMIN_SECRET"
+```
+
+The protected run also creates deadline alerts.
+
+## Notifications
+
+- Every newly imported opportunity is automatically scored against profiles.
+- Scores of 80 or higher create duplicate-safe in-app strong-match alerts.
+- Saved, non-applied opportunities closing within seven days create duplicate-safe deadline alerts.
+- The header bell shows unread alerts; `/notifications` provides history and read controls.
+- `Enable Alerts` requests permission only for an existing profile and stores the subscription when VAPID values exist.
+- Actual push delivery is deployment-specific and intentionally isolated in `lib/notifications/push.ts`.
+
+## Validation and Deduplication
+
+Normalized opportunities are Zod-validated before becoming visible. Invalid items are rejected and logged. Deduplication checks normalized title/organization plus source and application URLs. Manual JSON import reports imported, failed, and duplicate counts; detailed entry errors appear in ingestion history.
+
+## Vercel Deployment
 
 1. Push the repository to GitHub.
 2. Create the Supabase project and apply migrations with `npx prisma migrate deploy`.
-3. Connect the GitHub repository to Netlify.
-4. Add `DATABASE_URL`, `GEMINI_API_KEY`, `ADMIN_SECRET`, and `NEXT_PUBLIC_APP_URL` in Netlify environment variables.
-5. Set the build command to `npm run build`; `netlify.toml` already sets `.next` and Node.js 20.
-6. Deploy.
-7. Seed production intentionally with `npm run seed:opportunities` from a trusted environment if demo data is desired.
+3. Import the GitHub repository into Vercel. Vercel detects Next.js automatically.
+4. Add all environment variables in Vercel Project Settings for Production and Preview as appropriate.
+5. Set `NEXT_PUBLIC_APP_URL` to the production Vercel URL or custom domain.
+6. Keep the default install command and use `npm run build` as the build command.
+7. Deploy. The committed `vercel.json` creates the daily ingestion cron job automatically.
+8. Seed intentionally from a trusted local or CI environment if demo data is desired.
+
+Do not run Prisma migrations from the Vercel build command. Apply production migrations separately with `npx prisma migrate deploy` before or immediately after deployment.
 
 ## Verification
 
@@ -78,20 +112,22 @@ npm run lint
 npm run build
 ```
 
-Manual test path: landing → onboarding → dashboard → browse → opportunity detail → check match → save → saved status/notes → profile update. Admin testing: unlock `/admin/opportunities`, create an item, import valid JSON, and verify the AI parser fallback without a Gemini key.
+Manual path: onboarding, automatic dashboard recommendations, all browse filters and pagination, detail explanation, save/status/remove, notification read state, source creation, ingestion run, history/error review, JSON import, Gemini fallback, and offline fallback.
 
 ## Architecture
 
-Next.js App Router server components read through Prisma. Interactive filters, forms, and match panels are small client components. Server actions validate writes with Zod, resolve the current profile or admin session from HTTP-only cookies, write through Prisma, and revalidate affected routes. Numeric scores are always deterministic; Gemini only produces bounded structured guidance.
+Next.js App Router server components read through Prisma. Client components are limited to interaction-heavy filters, forms, notifications, and match panels. Server actions validate writes, resolve HTTP-only profile/admin cookies, write through Prisma, and revalidate affected routes. Numeric scores never come from Gemini.
 
-## Known MVP Limitations
+The ingestion service fetches only configured sources, extracts raw items, normalizes them deterministically or with Gemini, validates them, detects duplicates, saves valid records, logs results, and checks for new strong matches. Public opportunities are restricted to validated visible records.
 
-- Lightweight cookie identity is not suitable for shared devices or multi-device accounts.
-- Opportunity sources require manual review; there is no automated source ingestion.
-- French labels are prepared in `lib/i18n` but the full UI is English-first.
-- The basic service worker provides an app shell, not full offline database behavior.
-- Invalid server-action submissions currently surface through the route error boundary rather than inline field errors.
+## Known Limitations
 
-## Version 2 Ideas
+- Lightweight cookie identity is unsuitable for shared devices or multi-device accounts.
+- Full push delivery requires connecting a Web Push provider to the included subscription architecture.
+- Source adapters cover common formats; unusual APIs need dedicated adapters.
+- The service worker provides a safe offline fallback, not offline live database access.
+- French labels are prepared but the complete UI remains English-first.
 
-Real authentication, email alerts, push notifications, calendar reminders, official API/RSS ingestion, newsletter parsing, document review, CV analysis, motivation-letter assistance, full French UI, admin analytics, institutional partnerships, and optional paid plans.
+## Future Improvements
+
+Real authentication, email delivery, provider-backed push delivery, calendar reminders, dedicated official-source adapters, newsletter parsing, document review, CV analysis, full French UI, and admin analytics.
